@@ -56,14 +56,14 @@ history = read("ui-run-history.csv")
 labels = [r["run"] for r in history]
 passed = [int(r["pass"]) for r in history]
 failed = [int(r["fail"]) for r in history]
-fig,ax = plt.subplots(figsize=(10,4.6),layout="constrained")
+fig,ax = plt.subplots(figsize=(12,4.6),layout="constrained")
 x = range(len(labels))
 ax.bar([i-.18 for i in x],passed,width=.36,color="#28765b",label="Pass")
 ax.bar([i+.18 for i in x],failed,width=.36,color="#b94c44",label="Fail")
 for i,a,b in zip(x,passed,failed):
     ax.text(i-.18,a+.35,str(a),ha="center")
     ax.text(i+.18,b+.35,str(b),ha="center")
-ax.set_xticks(list(x),labels)
+ax.set_xticks(list(x),labels,rotation=10,ha="right")
 ax.set_ylim(0,max(passed+failed)+4)
 ax.set_ylabel("Số test")
 ax.set_title("UI Test: khắc phục sự cố thiếu trình duyệt")
