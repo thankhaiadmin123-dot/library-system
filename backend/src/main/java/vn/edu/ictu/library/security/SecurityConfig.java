@@ -24,11 +24,25 @@ public class SecurityConfig {
 
     @Bean
     public PasswordEncoder passwordEncoder() {
-
         return new BCryptPasswordEncoder();
     }
 
+    /**
+     * API sử dụng JWT stateless qua Authorization header,
+     * không xác thực bằng cookie hoặc HTTP session.
+     *
+     * Việc vô hiệu hóa CSRF được đánh giá theo kiến trúc
+     * xác thực hiện tại, không áp dụng cho hệ thống
+     * sử dụng cookie-based authentication.
+     *
+     * Kiểm thử hồi quy:
+     * SecurityApiIT
+     * .crossSiteForm_cookieTokenWithoutAuthorization_returns401()
+     *
+     * Cần đánh giá lại ngoại lệ nếu thay đổi cơ chế xác thực.
+     */
     @Bean
+    @SuppressWarnings("java:S4502")
     public SecurityFilterChain filterChain(
             HttpSecurity http,
             JwtService jwtService,
