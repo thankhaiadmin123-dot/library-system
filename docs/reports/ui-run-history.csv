@@ -1,4 +1,5 @@
 run,pass,fail,source
 2026-12-13 local initial,0,19,ui-test-log.txt
 2026-12-13 local rerun,19,0,ui-test-after-sonar-fix.txt
-2026-12-14 CI,19,0,ui-tests/results/junit.xml
+14/12 CI 2c56e5f,19,0,ui-tests/results/junit.xml
+14/12 CI 64a9770,19,0,ui-and-zap-reports(1).zip :: ui-tests/results/junit.xml

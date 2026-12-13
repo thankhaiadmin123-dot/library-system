@@ -6,10 +6,10 @@ TC-AUTH-004,FR-01,Âm,Email sai định dạng,-,Đăng ký email 'khong-phai-em
 TC-AUTH-005,FR-01,Biên,Mật khẩu 5 ký tự (dưới biên),-,Đăng ký pw 12345,pw=5 ký tự,400,Cao,Giá trị biên,AuthApiIT#register_passwordLength5_returns400,,PASS
 TC-AUTH-006,FR-01,Biên,Mật khẩu 6 ký tự (đúng biên),-,Đăng ký pw 123456,pw=6 ký tự,201,Cao,Giá trị biên,AuthApiIT#register_passwordLength6_returns201,,PASS
 TC-AUTH-007,FR-01,Biên,Username 2 ký tự,-,Đăng ký username 'ab',username=2 ký tự,400,Trung bình,Giá trị biên,AuthApiIT#register_usernameTooShort_returns400,,PASS
-TC-AUTH-008,FR-01,Bất thường,Tự đăng ký luôn là MEMBER,-,"Đăng ký, xem role",-,role=MEMBER; không thể tự chọn ADMIN,Cao,Bảng quyết định,AuthApiIT#register_validData_returns201,R1,Chưa xác minh
+TC-AUTH-008,FR-01,Bất thường,Tự đăng ký luôn là MEMBER,-,"Đăng ký, xem role",-,role=MEMBER; không thể tự chọn ADMIN,Cao,Bảng quyết định,TraceabilityApiIT#registrationWithAdminRole_staysMember,R1,PASS
 TC-AUTH-009,FR-02,Dương,Đăng nhập đúng,Tài khoản member1,POST /api/auth/login,member1/Member@123,"200, có token, role=MEMBER",Cao,Phân vùng tương đương,AuthApiIT#login_validCredentials_returnsToken,R1,PASS
 TC-AUTH-010,FR-02,Âm,Đăng nhập sai mật khẩu,member1,Đăng nhập pw sai,pw sai,401,Cao,Bảng quyết định,AuthApiIT#login_wrongPassword_returns401,R5,PASS
-TC-AUTH-011,FR-02,Âm,Đăng nhập user không tồn tại,-,Đăng nhập user lạ,user lạ,401 (thông báo không lộ user có tồn tại hay không),Trung bình,Bảng quyết định,AuthApiIT#login_unknownUser_returns401,R5,Chưa xác minh
+TC-AUTH-011,FR-02,Âm,Đăng nhập user không tồn tại,-,Đăng nhập user lạ,user lạ,401 (thông báo không lộ user có tồn tại hay không),Trung bình,Bảng quyết định,TraceabilityApiIT#unknownUserAndWrongPassword_haveSamePublicMessage,R5,PASS
 TC-AUTH-012,FR-02,Âm,Thiếu trường bắt buộc,-,Đăng nhập thiếu password,chỉ có username,400,Trung bình,Phân vùng tương đương,AuthApiIT#login_missingFields_returns400,,PASS
 TC-AUTH-013,FR-02,Bất thường,Đăng nhập SQL injection,-,"username=""admin' --""",payload SQLi,"401, không 500",Cao,Dữ liệu bất thường,SecurityApiIT#login_sqlInjection_returns401,R5,PASS
 TC-AUTH-014,FR-02,Âm,Tài khoản bị khóa không đăng nhập được,Admin đã khóa user,Đăng nhập,user bị khóa,403,Cao,Bảng quyết định,UserApiIT#lock_user_blocksLogin,R1,PASS
@@ -40,7 +40,7 @@ TC-BOOK-006,FR-06,Dương,Cập nhật sách tăng số bản,Sách còn 1/5,PUT
 TC-BOOK-007,FR-06,Biên,Giảm tổng số bản dưới số đang mượn,"Sách 5 bản, 4 đang mượn",PUT totalCopies=3,3,400,Cao,Giá trị biên,BookServiceTest#update_reduceBelowBorrowed_throws400,R2,PASS
 TC-BOOK-008,FR-06,Dương,Xóa sách không có phiếu mượn,Sách chưa ai mượn,DELETE,-,204; GET sau đó 404,Trung bình,Phân vùng tương đương,BookApiIT#delete_withoutLoans_returns204,,PASS
 TC-BOOK-009,FR-06,Âm,Xóa sách đang có người mượn,Có phiếu BORROWED,DELETE,-,409,Cao,Bảng quyết định,BookApiIT#delete_withActiveLoan_returns409,R2,PASS
-TC-BOOK-010,FR-06,Bất thường,Tên sách chứa mã XSS,-,Tạo sách title=<script>…,payload XSS,"Lưu như dữ liệu, trả JSON, có CSP/nosniff",Trung bình,Dữ liệu bất thường,SecurityApiIT#xssPayload_storedAsData,R5,Chưa xác minh
+TC-BOOK-010,FR-06,Bất thường,Tên sách chứa mã XSS,-,Tạo sách title=<script>…,payload XSS,"Lưu như dữ liệu, trả JSON, có CSP/nosniff",Trung bình,Dữ liệu bất thường,TraceabilityApiIT#xssTitleResponse_isJsonWithSecurityHeaders,R5,PASS
 TC-BOOK-011,FR-06,Dương,Thủ thư thêm sách qua giao diện,LIBRARIAN,Quản trị > nhập form > Thêm,sách mới,Báo 'Đã thêm sách'; hội viên tìm thấy,Trung bình,Phân vùng tương đương,loan.spec.js#UI-12,,PASS
 TC-LOAN-001,FR-07,Dương,Mượn sách còn bản,Sách còn bản,POST /api/loans,bookId,"201, BORROWED, còn lại giảm 1",Cao,Phân vùng tương đương,LoanApiIT#borrow_available_returns201,R2,PASS
 TC-LOAN-002,FR-07,Âm,Mượn sách không tồn tại,-,POST bookId lạ,999999999,404,Trung bình,Phân vùng tương đương,LoanApiIT#borrow_unknownBook_returns404,,PASS
@@ -55,7 +55,7 @@ TC-LOAN-010,FR-08,Dương,Trả sách đúng hạn,Có phiếu BORROWED,POST /{i
 TC-LOAN-011,FR-08,Biên,Trễ 1 ngày bị phạt 5.000đ,due = hôm qua,Trả sách,-,fine=5000,Cao,Giá trị biên,LoanServiceTest#fine_boundaryOneDayLate_is5000,R2,PASS
 TC-LOAN-012,FR-08,Biên,Trả đúng ngày hết hạn không phạt,due = hôm nay,Trả sách,-,fine=0,Cao,Giá trị biên,LoanServiceTest#fine_dueToday_isZero,R2,PASS
 TC-LOAN-013,FR-08,Dương,Trễ 3 ngày phạt 15.000đ,due = hôm nay-3,Trả sách,-,fine=15000,Cao,Giá trị biên,LoanServiceTest#return_overdue_calculatesFine,R2,PASS
-TC-LOAN-014,FR-08,Âm,Trả hai lần,Đã trả,Trả lại,-,"409, tồn kho không tăng thêm",Cao,Phân vùng tương đương,LoanApiIT#return_twice_returns409,R2,Chưa xác minh
+TC-LOAN-014,FR-08,Âm,Trả hai lần,Đã trả,Trả lại,-,"409, tồn kho không tăng thêm",Cao,Phân vùng tương đương,TraceabilityApiIT#duplicateReturn_doesNotIncreaseStock,R2,PASS
 TC-LOAN-015,FR-08,Âm,Hội viên trả hộ phiếu người khác (IDOR),Phiếu của A,B gọi return,id phiếu của A,403,Cao,Bảng quyết định,LoanApiIT#return_otherMembersLoan_returns403,R1,PASS
 TC-LOAN-016,FR-08,Dương,Thủ thư trả hộ hội viên,LIBRARIAN,Gọi return,-,200,Trung bình,Bảng quyết định,LoanApiIT#return_byLibrarian_returns200,R1,PASS
 TC-LOAN-017,FR-08,Dương,Trả sách trên giao diện,Có phiếu BORROWED,Sách đang mượn > Trả sách,-,"'Trả sách thành công', trạng thái 'Đã trả'",Cao,Phân vùng tương đương,loan.spec.js#UI-11,R2,PASS
@@ -78,6 +78,6 @@ TC-PERF-002,NFR-01,Hiệu năng,Các mức tải 10/50/200,SEED_PERF=true,run-pe
 TC-SEC-001,NFR-02,Bảo mật,ZAP baseline giao diện web,Stack chạy,security/run-zap.sh,-,Không có High; Medium có phương án xử lý,Cao,Quét động,ZAP: baseline.html/json,R5,PASS
 TC-SEC-002,NFR-02,Bảo mật,ZAP API scan có xác thực,"Stack chạy, JWT",run-zap.sh (bước 2),-,Không có High; phân loại các phát hiện,Cao,Quét động,ZAP: api-auth.html/json,R5,PASS
 TC-SEC-003,NFR-02,Bảo mật,Header bảo mật có mặt,-,GET /api/books,-,"nosniff, X-Frame-Options, CSP",Trung bình,Phân vùng tương đương,SecurityApiIT#responses_includeSecurityHeaders,R5,PASS
-TC-USB-001,NFR-03,Khả dụng,"Thông báo lỗi rõ ràng, không lộ stack trace",-,Gây lỗi 400/404/409,-,"JSON {status,message}, không có stack",Trung bình,Phân vùng tương đương,Kiểm thử thủ công + GlobalExceptionHandler,,Chưa xác minh
-TC-COMP-001,NFR-04,Tương thích,Chrome/Firefox/Edge bản mới nhất,Stack chạy,"Đăng nhập, tìm, mượn, trả",-,Hoạt động như nhau,Trung bình,Phân vùng tương đương,Thủ công (ghi ảnh),,Chưa chạy
-TC-COMP-002,NFR-04,Tương thích,"Màn hình 360px, 768px, 1920px",Stack chạy,Đổi kích thước cửa sổ,-,Không vỡ bố cục,Thấp,Giá trị biên,Thủ công (ghi ảnh),,Chưa chạy
+TC-USB-001,NFR-03,Khả dụng,"Thông báo lỗi rõ ràng, không lộ stack trace",-,Gây lỗi 400/404/409,-,"JSON {status,message}, không có stack",Trung bình,Phân vùng tương đương,TraceabilityApiIT#publicErrors_400_404_409_haveClearMessageAndNoStackTrace,,PASS
+TC-COMP-001,NFR-04,Tương thích,Chrome/Firefox/Edge bản mới nhất,Stack chạy,"Đăng nhập, tìm, mượn, trả",-,Hoạt động như nhau,Trung bình,Phân vùng tương đương,Thủ công (ghi ảnh),,Chưa xác minh
+TC-COMP-002,NFR-04,Tương thích,"Màn hình 360px, 768px, 1920px",Stack chạy,Đổi kích thước cửa sổ,-,Không vỡ bố cục,Thấp,Giá trị biên,Thủ công (ghi ảnh),,PASS
