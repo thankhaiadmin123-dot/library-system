@@ -1,0 +1,47 @@
+# Backend
+target/
+*.class
+
+# Frontend
+node_modules/
+dist/
+
+# IDE
+.idea/
+.vscode/
+
+# Environment and secrets
+.env
+.env.*
+!.env.example
+*.pem
+*.key
+*.jks
+*.p12
+
+# SonarQube
+.scannerwork/
+.sonar/
+
+# Performance reports
+performance/results/
+
+# Security reports
+security/zap/out/
+
+# Playwright reports
+ui-tests/playwright-report/
+ui-tests/test-results/
+ui-tests/results/
+
+# Local raw reports
+/docs/reports/*
+!/docs/reports/weekly-metrics.csv
+
+# Logs and temporary files
+*.log
+*.tmp
+
+# Operating system
+.DS_Store
+Thumbs.db

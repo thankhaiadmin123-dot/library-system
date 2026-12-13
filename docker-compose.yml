@@ -1,0 +1,36 @@
+services:
+  mysql:
+    image: mysql:8.0
+    environment:
+      MYSQL_DATABASE: library
+      MYSQL_USER: library
+      MYSQL_PASSWORD: library123
+      MYSQL_ROOT_PASSWORD: root123
+      TZ: UTC
+    command: ["--character-set-server=utf8mb4", "--collation-server=utf8mb4_unicode_ci"]
+    healthcheck:
+      test: ["CMD", "mysqladmin", "ping", "-h", "localhost", "-uroot", "-proot123"]
+      interval: 5s
+      timeout: 5s
+      retries: 30
+    volumes: ["mysql-data:/var/lib/mysql"]
+
+  backend:
+    build: ./backend
+    environment:
+      DB_URL: "jdbc:mysql://mysql:3306/library?useSSL=false&allowPublicKeyRetrieval=true&serverTimezone=UTC&characterEncoding=UTF-8"
+      DB_USER: library
+      DB_PASSWORD: library123
+      JWT_SECRET: "docker-compose-secret-docker-compose-secret-0123456789"
+      SEED_PERF: "${SEED_PERF:-false}"
+    depends_on:
+      mysql: { condition: service_healthy }
+    ports: ["8080:8080"]
+
+  frontend:
+    build: ./frontend
+    depends_on: [backend]
+    ports: ["3000:80"]
+
+volumes:
+  mysql-data:

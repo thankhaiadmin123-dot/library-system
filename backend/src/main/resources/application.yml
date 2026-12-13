@@ -1,0 +1,32 @@
+server:
+  port: 8080
+spring:
+  application:
+    name: library-backend
+  servlet:
+    multipart:
+      max-file-size: 2MB
+      max-request-size: 3MB
+  datasource:
+    url: ${DB_URL:jdbc:mysql://localhost:3306/library?useSSL=false&allowPublicKeyRetrieval=true&serverTimezone=UTC&characterEncoding=UTF-8}
+    username: ${DB_USER:library}
+    password: ${DB_PASSWORD:library123}
+    hikari:
+      maximum-pool-size: 50
+  jpa:
+    hibernate:
+      ddl-auto: update
+    open-in-view: false
+    properties:
+      hibernate.jdbc.time_zone: UTC
+app:
+  jwt:
+    secret: ${JWT_SECRET:change-me-please-change-me-0123456789abcdef}
+    expiration-ms: 3600000
+  seed:
+    perf: ${SEED_PERF:false}   # true: nạp thêm 200 tài khoản perf001..perf200 + sách PERF cho JMeter
+management:
+  endpoints:
+    web:
+      exposure:
+        include: health

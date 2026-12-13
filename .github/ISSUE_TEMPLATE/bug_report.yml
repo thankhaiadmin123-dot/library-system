@@ -1,0 +1,31 @@
+name: Báo lỗi (Bug)
+description: Ghi nhận lỗi tìm thấy khi kiểm thử
+labels: ["bug"]
+body:
+  - type: input
+    id: module
+    attributes: { label: Module, description: "auth | book | loan | user | security | ui | performance" }
+    validations: { required: true }
+  - type: dropdown
+    id: severity
+    attributes:
+      label: Mức độ nghiêm trọng
+      options: ["S1 - Blocker", "S2 - Critical", "S3 - Major", "S4 - Minor", "S5 - Trivial"]
+    validations: { required: true }
+  - type: dropdown
+    id: priority
+    attributes:
+      label: Mức ưu tiên
+      options: ["P1 - Cao", "P2 - Trung bình", "P3 - Thấp"]
+    validations: { required: true }
+  - type: input
+    id: testcase
+    attributes: { label: Test case liên quan, placeholder: "TC-LOAN-005" }
+  - type: textarea
+    id: steps
+    attributes: { label: Các bước tái hiện / bằng chứng (log, ảnh, đường dẫn báo cáo) }
+    validations: { required: true }
+  - type: textarea
+    id: expected
+    attributes: { label: Kết quả mong đợi vs thực tế }
+    validations: { required: true }

@@ -1,0 +1,5 @@
+# ID	ACTION(IGNORE|WARN|FAIL)	(tên - chú thích)
+10020	FAIL	(Anti-clickjacking Header)
+10021	FAIL	(X-Content-Type-Options Header Missing)
+10038	WARN	(Content Security Policy Header Not Set)
+10098	WARN	(Cross-Domain Misconfiguration)

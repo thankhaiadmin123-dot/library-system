@@ -1,0 +1,13 @@
+# SonarQube Community cục bộ: docker compose -f docker-compose.sonar.yml up -d  ->  http://localhost:9000 (admin/admin)
+services:
+  sonarqube:
+    image: sonarqube:community
+    ports: ["9000:9000"]
+    environment:
+      SONAR_ES_BOOTSTRAP_CHECKS_DISABLE: "true"
+    volumes:
+      - sonar-data:/opt/sonarqube/data
+      - sonar-ext:/opt/sonarqube/extensions
+volumes:
+  sonar-data:
+  sonar-ext:
