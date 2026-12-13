@@ -1,0 +1,130 @@
+name: SonarQube Quality Gates
+
+on:
+  push:
+    branches: [main]
+  workflow_dispatch:
+
+permissions:
+  contents: read
+
+concurrency:
+  group: sonar-main
+  cancel-in-progress: true
+
+jobs:
+  sonar:
+    if: github.ref == 'refs/heads/main'
+    runs-on: ubuntu-22.04
+    timeout-minutes: 35
+    env:
+      SONAR_HOST_URL: http://127.0.0.1:9000
+    steps:
+      - uses: actions/checkout@v5
+        with:
+          fetch-depth: 0
+          persist-credentials: false
+
+      - uses: actions/setup-java@v5
+        with:
+          distribution: temurin
+          java-version: '17'
+          cache: maven
+
+      - uses: actions/setup-node@v5
+        with:
+          node-version: '22'
+          cache: npm
+          cache-dependency-path: frontend/package-lock.json
+
+      - name: Build backend and generate JaCoCo report
+        working-directory: backend
+        run: mvn -B verify
+
+      - name: Install frontend dependencies and build
+        working-directory: frontend
+        run: |
+          npm ci --include=dev --no-audit --no-fund
+          npm run build
+
+      - name: Start temporary SonarQube
+        run: |
+          mkdir -p sonar-ci-reports
+          sudo sysctl -w vm.max_map_count=524288
+          docker run -d --name sonar-ci \
+            -p 127.0.0.1:9000:9000 \
+            --ulimit nofile=131072:131072 --ulimit nproc=8192:8192 \
+            sonarqube@sha256:94ee8e7807f7eabc591eb00000a71d6d4e13327e631a3af0cd9b8abe2d3d6be6
+
+      - name: Configure isolated SonarQube projects and gates
+        id: bootstrap
+        run: bash sonar/setup-ci-sonar.sh
+
+      - name: Analyze backend and enforce Quality Gate
+        working-directory: backend
+        shell: bash
+        run: |
+          set -o pipefail
+          mvn -B org.sonarsource.scanner.maven:sonar-maven-plugin:5.9.0.7382:sonar \
+            "-Dsonar.host.url=$SONAR_HOST_URL" \
+            "-Dsonar.projectKey=Library-System" \
+            "-Dsonar.projectName=library-backend" \
+            "-Dsonar.qualitygate.wait=true" \
+            2>&1 | tee "$GITHUB_WORKSPACE/sonar-ci-reports/backend-scan.log"
+
+      - name: Analyze frontend and enforce Quality Gate
+        if: always() && !cancelled() && steps.bootstrap.outcome == 'success'
+        working-directory: frontend
+        shell: bash
+        run: |
+          set -o pipefail
+          npx --yes @sonar/scan@5.1.0 \
+            "-Dsonar.host.url=$SONAR_HOST_URL" \
+            "-Dsonar.projectKey=Library-Frontend" \
+            "-Dsonar.projectName=Library Frontend" \
+            "-Dsonar.sources=src" \
+            "-Dsonar.qualitygate.wait=true" \
+            2>&1 | tee "$GITHUB_WORKSPACE/sonar-ci-reports/frontend-scan.log"
+
+      - name: Export Quality Gate and code metrics
+        if: always() && !cancelled() && steps.bootstrap.outcome == 'success'
+        shell: bash
+        run: |
+          set -euo pipefail
+          status=0
+          metrics='ncloc,coverage,duplicated_lines_density,cognitive_complexity,violations,software_quality_security_rating,software_quality_reliability_rating,software_quality_maintainability_rating'
+          for pair in 'backend:Library-System' 'frontend:Library-Frontend'; do
+            label="${pair%%:*}"
+            key="${pair#*:}"
+            curl -fsS -H "Authorization: Bearer $SONAR_TOKEN" --get \
+              "$SONAR_HOST_URL/api/qualitygates/project_status" \
+              --data-urlencode "projectKey=$key" \
+              > "sonar-ci-reports/$label-quality-gate.json" || status=1
+            curl -fsS -H "Authorization: Bearer $SONAR_TOKEN" --get \
+              "$SONAR_HOST_URL/api/measures/component" \
+              --data-urlencode "component=$key" --data-urlencode "metricKeys=$metrics" \
+              > "sonar-ci-reports/$label-metrics.json" || status=1
+            jq -e '.projectStatus.status == "OK"' "sonar-ci-reports/$label-quality-gate.json" >/dev/null || status=1
+          done
+          exit "$status"
+
+      - name: Save SonarQube server logs on failure
+        if: failure()
+        run: |
+          mkdir -p sonar-ci-reports
+          docker logs sonar-ci > sonar-ci-reports/server.log 2>&1 || true
+
+      - name: Upload analysis reports
+        if: always()
+        uses: actions/upload-artifact@v6
+        with:
+          name: sonar-ci-reports
+          path: |
+            sonar-ci-reports/
+            backend/target/sonar/report-task.txt
+            frontend/.scannerwork/report-task.txt
+          retention-days: 30
+
+      - name: Remove temporary SonarQube
+        if: always()
+        run: docker rm -f sonar-ci || true
