@@ -1,0 +1,3 @@
+date,environment,unit_pass,api_pass,ui_pass,pass,fail,skip,line_covered,line_missed,branch_covered,branch_missed
+2026-12-13,local,61,90,19,170,0,0,316,22,102,56
+2026-12-14,CI,61,92,19,172,0,0,337,23,102,56

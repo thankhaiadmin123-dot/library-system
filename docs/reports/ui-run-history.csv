@@ -1,0 +1,4 @@
+run,pass,fail,source
+2026-12-13 local initial,0,19,ui-test-log.txt
+2026-12-13 local rerun,19,0,ui-test-after-sonar-fix.txt
+2026-12-14 CI,19,0,ui-tests/results/junit.xml
