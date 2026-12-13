@@ -1,34 +1,66 @@
 #!/usr/bin/env python3
-"""Defect density theo module = số lỗi / KLOC (mã nguồn production của module).
-Đầu vào: docs/defects/defects.csv (cột: ID,Module,Mô tả,Mức độ,Ưu tiên,Trạng thái,Commit sửa,Test case,Ngày tạo,Ngày đóng)."""
-import csv, os, sys
-ROOT = os.path.join(os.path.dirname(__file__), "..")
-SRC = os.path.join(ROOT, "backend/src/main/java/vn/edu/ictu/library")
-MODULES = {"auth": ["service/AuthService.java", "controller/AuthController.java", "security"],
-           "book": ["service/BookService.java", "controller/BookController.java", "entity/Book.java", "repository/BookRepository.java"],
-           "loan": ["service/LoanService.java", "controller/LoanController.java", "entity/Loan.java", "repository/LoanRepository.java"],
-           "user": ["service/UserService.java", "controller/UserController.java", "entity/User.java", "repository/UserRepository.java"]}
+"""Confirmed functional defects / KLOC of explicitly mapped production modules."""
+import csv
+from pathlib import Path
 
-def loc(path):
-    p = os.path.join(SRC, path); files = []
-    if os.path.isdir(p):
-        files = [os.path.join(p, f) for f in os.listdir(p) if f.endswith(".java")]
-    elif os.path.exists(p):
-        files = [p]
-    n = 0
-    for f in files:
-        with open(f, encoding="utf-8") as fh:
-            n += sum(1 for l in fh if l.strip() and not l.strip().startswith(("//", "*", "/*", "import ", "package ")))
-    return n
+ROOT = Path(__file__).resolve().parent.parent
+SRC = ROOT / "backend/src/main/java/vn/edu/ictu/library"
+MODULES = {
+    "auth": ["service/AuthService.java", "controller/AuthController.java", "security"],
+    "book": ["service/BookService.java", "service/CoverService.java",
+             "controller/BookController.java", "entity/Book.java", "entity/BookCover.java",
+             "repository/BookRepository.java", "repository/BookCoverRepository.java"],
+    "loan": ["service/LoanService.java", "controller/LoanController.java", "entity/Loan.java",
+             "entity/LoanStatus.java", "repository/LoanRepository.java"],
+    "user": ["service/UserService.java", "controller/UserController.java", "entity/User.java",
+             "entity/Role.java", "repository/UserRepository.java"],
+}
 
-defects = {}
-path = os.path.join(ROOT, "docs/defects/defects.csv")
-if os.path.exists(path):
-    with open(path, encoding="utf-8-sig") as f:
-        for r in csv.DictReader(f):
-            defects[r["Module"]] = defects.get(r["Module"], 0) + 1
-print("| Module | LOC | Số lỗi | Defect density (lỗi/KLOC) |\n|---|---|---|---|")
-for mod, parts in MODULES.items():
-    k = sum(loc(p) for p in parts) / 1000
-    d = defects.get(mod, 0)
-    print(f"| {mod} | {int(k*1000)} | {d} | {d/k:.2f} |")
+def count_loc(path):
+    if not path.exists():
+        raise FileNotFoundError(path)
+    files = sorted(path.rglob("*.java")) if path.is_dir() else [path]
+    return sum(
+        sum(1 for line in p.read_text(encoding="utf-8-sig").splitlines()
+            if line.strip() and not line.strip().startswith(("//", "*", "/*", "import ", "package ")))
+        for p in files
+    )
+
+def main():
+    with (ROOT / "docs/defects/defects.csv").open(encoding="utf-8-sig", newline="") as f:
+        reader = csv.DictReader(f)
+        required = {"ID", "Module", "Tính mật độ lỗi"}
+        if not required.issubset(reader.fieldnames or []):
+            raise ValueError("Missing required CSV columns")
+        rows = list(reader)
+    if len({r["ID"] for r in rows}) != len(rows):
+        raise ValueError("Duplicate issue ID")
+    counts = {m: 0 for m in MODULES}
+    for row in rows:
+        flag = row["Tính mật độ lỗi"].strip()
+        if flag not in ("Có", "Không"):
+            raise ValueError("Invalid classification in " + row["ID"])
+        if flag == "Có":
+            if row["Module"] not in counts:
+                raise ValueError("Unmapped module in " + row["ID"])
+            counts[row["Module"]] += 1
+
+    print("| Module | LOC | Defects | Defects/KLOC |")
+    print("|---|---:|---:|---:|")
+    total_loc = total_defects = 0
+    for module, parts in MODULES.items():
+        loc = sum(count_loc(SRC / part) for part in parts)
+        if loc <= 0:
+            raise ValueError("No LOC for " + module)
+        defects = counts[module]
+        print(f"| {module} | {loc} | {defects} | {defects * 1000 / loc:.2f} |")
+        total_loc += loc
+        total_defects += defects
+    print(f"| Total mapped scope | {total_loc} | {total_defects} | {total_defects * 1000 / total_loc:.2f} |")
+    print()
+    print("Scope: selected backend production modules only; shared code excluded.")
+    print("Counts: recorded confirmed functional defects, open and closed; not all possible defects.")
+    print("Excluded: CI/CD, static-analysis findings, security reviews and unverified advisories.")
+
+if __name__ == "__main__":
+    main()
